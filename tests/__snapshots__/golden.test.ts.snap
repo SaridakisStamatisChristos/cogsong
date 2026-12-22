@@ -1,0 +1,73 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`a still builds the same machine 1`] = `
+{
+  "hash": "44d78934bf2dafd5",
+  "key": "F minor pentatonic",
+  "loopUs": 6384919,
+  "pegs": 55,
+}
+`;
+
+exports[`copper heron 412 still builds the same machine 1`] = `
+{
+  "hash": "dd0d2c8f638fe3e6",
+  "key": "G major pentatonic",
+  "loopUs": 10500000,
+  "pegs": 74,
+}
+`;
+
+exports[`stamatis still builds the same machine 1`] = `
+{
+  "hash": "9641cb5ebf310142",
+  "key": "C dorian",
+  "loopUs": 7539683,
+  "pegs": 75,
+}
+`;
+
+exports[`velvet otter 7 still builds the same machine 1`] = `
+{
+  "hash": "a8e74baa32ce2a45",
+  "key": "D major pentatonic",
+  "loopUs": 7958554,
+  "pegs": 84,
+}
+`;
+
+exports[`xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx still builds the same machine 1`] = `
+{
+  "hash": "8302a55c4c32b0d0",
+  "key": "C mixolydian",
+  "loopUs": 9722222,
+  "pegs": 72,
+}
+`;
+
+exports[`σταμάτης still builds the same machine 1`] = `
+{
+  "hash": "d57aee722abd20bf",
+  "key": "B major pentatonic",
+  "loopUs": 8439560,
+  "pegs": 62,
+}
+`;
+
+exports[`東京 still builds the same machine 1`] = `
+{
+  "hash": "852193006db2bf42",
+  "key": "F mixolydian",
+  "loopUs": 8677686,
+  "pegs": 51,
+}
+`;
+
+exports[`🙂 still builds the same machine 1`] = `
+{
+  "hash": "26ca9dc43b2e52a3",
+  "key": "B♭ major pentatonic",
+  "loopUs": 12500000,
+  "pegs": 69,
+}
+`;
