@@ -26,10 +26,9 @@ describe('struck bars', () => {
       for (let cents = -100; cents <= 100; cents += 4) if (at(cents) > peak) [best, peak] = [cents, at(cents)];
       expect(Math.abs(best)).toBeLessThanOrEqual(8);
       let max = 0;
-      for (const v of s) {
-        expect(Number.isFinite(v)).toBe(true);
-        max = Math.max(max, Math.abs(v));
-      }
+      // One assertion for all samples: a quarter of a million of them take seconds.
+      expect(s.every(Number.isFinite)).toBe(true);
+      for (const v of s) max = Math.max(max, Math.abs(v));
       expect(max).toBeGreaterThan(0.2);
       expect(max).toBeLessThan(1.3);
       expect(Math.abs(s[0]!)).toBeLessThan(1e-6);
