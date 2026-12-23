@@ -21,7 +21,7 @@ One unit is 3 mm, so the machine is about 3 m tall and gravity is 3270 units/s²
 
 ## The marble cycle
 
-Motion is never integrated in small steps. Each phase has a closed-form path, and the simulation jumps from event to event. Two kinds of clock run side by side: free marbles follow world time, while the drum and the lift follow their own clocks, which stop when their drive is out.
+Motion is never integrated in small steps. Each phase has a closed-form path, and the simulation jumps from event to event. Two kinds of clock run side by side: free marbles follow world time, while the drum and the lift follow their own clocks. When the middle gear comes out those clocks slow evenly to a stop over 2.2 s, and take 0.9 s to regain speed. Gravity does not slow with them, so notes land off the beat on the way, as they would on a real machine.
 
 **Proof of running forever.** The state at the start of a drum turn is the content of every tube, how long each mouth stays blocked, and every moving marble's phase, lane and time left. It is finite and the rules are deterministic. If a state comes back with no starved gate in between, the stretch between repeats for ever. If a machine starves, the search tries more marbles and then a faster lift.
 
@@ -41,7 +41,7 @@ Two-core Linux container, Node 22, Chrome.
 
 | Check | Result |
 |---|---|
-| Unit tests | 74 passed |
+| Unit tests | 75 passed |
 | Browser tests, desktop and phone sizes | 21 passed, 3 skipped (desktop only) |
 | Sweep: 2500 seeds, each at its own tempo and all 7 gears | 20,000 machines, 0 failed |
 | Cycle length | 1 turn for 87%, at most 7 |

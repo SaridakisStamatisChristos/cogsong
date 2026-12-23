@@ -9,7 +9,7 @@ import {
   stepTimeUs,
 } from '../src/core/machine';
 import { prove, tooClose, tryMarbles } from '../src/core/prove';
-import { INTACT, Sim, type Marble } from '../src/core/sim';
+import { COAST_US, INTACT, SPIN_UP_US, Sim, type Marble } from '../src/core/sim';
 import { proven, SEEDS } from './helpers';
 
 const heard = (sim: Sim): string[] => {
@@ -159,20 +159,70 @@ describe('pulling it apart', () => {
     expect(sim.strikes - back).toBe(machine.pegs.length * 4);
     expect(sim.marbles).toHaveLength(proof.marbles);
   });
-  it('without the middle gear the drum and lift stop, and nothing new falls', () => {
+  it('without the middle gear the drum coasts to a stop, then picks up where it was', () => {
     const { machine, proof } = proven('stalled');
     const sim = new Sim(machine, proof.marbles);
+    const got = heard(sim);
     sim.advance(5e6);
+    const pulled = sim.now;
+    const from = sim.drum.at(pulled);
     sim.breakParts({ ...INTACT, drive: true });
-    const drum = sim.drum.at(sim.now);
+    let last = from;
+    let speed = Infinity;
+    for (let t = 1e5; t <= COAST_US; t += 1e5) {
+      sim.advance(pulled + t);
+      const reading = sim.drum.at(sim.now);
+      expect(reading - last).toBeGreaterThanOrEqual(0);
+      expect(reading - last).toBeLessThanOrEqual(speed);
+      speed = reading - last;
+      last = reading;
+    }
+    // Slowing evenly from full speed covers half the distance.
+    expect(Math.abs(last - from - COAST_US / 2)).toBeLessThan(2);
+    expect(got.some((s) => Number(s.split(':')[0]) > pulled + 600_000)).toBe(true);
     sim.advance(sim.now + 1e6);
     const strikes = sim.strikes;
     sim.advance(sim.now + 30e6);
     expect(sim.strikes).toBe(strikes);
-    expect(sim.drum.at(sim.now)).toBe(drum);
+    expect(sim.drum.at(sim.now)).toBe(last);
+
+    const back = sim.now;
     sim.breakParts(INTACT);
-    sim.advance(sim.now + machine.loopUs);
-    expect(sim.strikes).toBeGreaterThan(strikes);
+    sim.advance(back + SPIN_UP_US);
+    expect(Math.abs(sim.drum.at(sim.now) - last - SPIN_UP_US / 2)).toBeLessThan(2);
+    sim.advance(sim.now + machine.loopUs * 6);
+    const [starved, before] = [sim.starved, sim.strikes];
+    sim.advance(sim.now + machine.loopUs * 4);
+    expect(sim.starved).toBe(starved);
+    expect(sim.strikes - before).toBe(machine.pegs.length * 4);
+  });
+  it('survives the gear and lift going in and out at any moment, cut up any way', () => {
+    const { machine, proof } = proven('fidget');
+    const run = (chop: number): string => {
+      let state = 99;
+      const random = (n: number): number => (state = (Math.imul(state, 1103515245) + 12345) >>> 0) % n;
+      const sim = new Sim(machine, proof.marbles);
+      let end = 0;
+      for (let i = 0; i < 80; i++) {
+        end += random(1_500_000);
+        while (sim.now < end) {
+          const before = sim.drum.at(sim.now);
+          sim.advance(Math.min(end, sim.now + chop));
+          expect(sim.drum.at(sim.now)).toBeGreaterThanOrEqual(before);
+        }
+        sim.breakParts({ ...INTACT, drive: random(2) === 1, lift: random(4) === 1 });
+        if (i % 10 === 5) sim.retune(machine, proof.marbles);
+      }
+      sim.breakParts(INTACT);
+      sim.advance(sim.now + machine.loopUs * 12);
+      const [starved, strikes] = [sim.starved, sim.strikes];
+      sim.advance(sim.now + machine.loopUs * 3);
+      expect(sim.starved).toBe(starved);
+      expect(sim.strikes - strikes).toBe(machine.pegs.length * 3);
+      expect(sim.marbles).toHaveLength(proof.marbles);
+      return `${sim.strikes} ${sim.stateKey()}`;
+    };
+    expect(run(16_667)).toBe(run(1e9));
   });
   it('without a bar its marbles fall through unheard and still come round', () => {
     const { machine, proof } = proven('gap tooth');

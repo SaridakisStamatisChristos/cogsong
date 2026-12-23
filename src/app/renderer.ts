@@ -39,7 +39,7 @@ export interface Stage {
   loose: ReadonlyMap<string, number>;
   /** 0..1 progress of the assembly animation. */
   assembled: number;
-  /** Seconds the crank has been spinning free since the drive came apart. */
+  /** Crank turns ahead of the drum since the drive came apart. */
   freewheel: number;
   hover: Part | null;
 }

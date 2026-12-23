@@ -11,7 +11,7 @@ Type a name and Cogsong builds a music machine from it: a gear train, a pegged d
 - **Name a machine.** The name decides the tune, key, tempo, gears, bar layout and paint.
 - **Change the tune.** The drum is shown unrolled: tap a square to add or remove a peg, or drag one with a mouse. Marbles already on their way keep going.
 - **Change gears.** Seven gear pairs set the tempo. They all fit the same two shafts.
-- **Pull parts out.** Take out the lift and the song slowly runs dry. Take out the middle gear and the drum stops while the crank spins free.
+- **Pull parts out.** Take out the lift and the song slowly runs dry. Take out the middle gear and the drum coasts to a stop while the crank spins free; put it back and the song spins up again.
 - **Keep it.** Copy a link to the exact machine, or save a square 60 fps video or a WAV file.
 
 It runs entirely in the browser. There is no server, account, tracking or network request after loading.

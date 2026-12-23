@@ -52,7 +52,8 @@ let filming: { film: Film; renderer: Renderer; until: number; close: () => void 
 const loose = new Map<string, number>();
 let struck = new Float64Array(0);
 let assembledAt = -Infinity;
-let looseDriveSince = 0;
+/** When the middle gear came out: world time, and what the drum's clock read. */
+let driveOut = { at: 0, drum: 0 };
 let hover: Part | null = null;
 let lastFrame = performance.now();
 let dirty = true;
@@ -236,7 +237,10 @@ function frame(now: number): void {
     struck,
     loose: new Map([...loose].map(([key, since]) => [key, calm.matches ? 9 : seconds - since])),
     assembled,
-    freewheel: loose.has('drive') ? (sim.now - looseDriveSince) / 1e6 : 0,
+    // How far the crank, still at full speed, has run ahead of the coasting drum.
+    freewheel: loose.has('drive')
+      ? (sim.now - driveOut.at - (sim.drum.at(sim.now) - driveOut.drum)) / 1e6
+      : 0,
     hover,
   };
   renderer.draw(sim, stage);
@@ -338,7 +342,7 @@ function togglePart(part: Part): void {
   if (loose.has(key)) loose.delete(key);
   else {
     loose.set(key, performance.now() / 1000);
-    if (key === 'drive') looseDriveSince = sim.now;
+    if (key === 'drive') driveOut = { at: sim.now, drum: sim.drum.at(sim.now) };
   }
   const bars = new Set<number>();
   for (const name of loose.keys()) if (name.startsWith('bar')) bars.add(Number(name.slice(3)));

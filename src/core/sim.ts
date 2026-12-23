@@ -9,7 +9,7 @@
  * where marbles go except that rule.
  *
  * Two kinds of time run side by side. Free marbles live in world time. The drum
- * and the lift live on their own clocks, which stop when their drive is broken.
+ * and the lift live on their own clocks, which wind down when their drive is broken.
  */
 import {
   FOOT_X,
@@ -88,25 +88,67 @@ const CLEAR_US = fallUs(2 * MARBLE_R);
 const rollUs = (distance: number): number => secondsToUs(distance / ROLL_SPEED);
 const slotY = (index: number): number => RELEASE_Y - index * 2 * MARBLE_R;
 
-/** A clock that can stop and start again. */
+/** World time a wheel at full speed takes to coast to a stop, or to spin up again. */
+export const COAST_US = 2_200_000;
+export const SPIN_UP_US = 900_000;
+
+/**
+ * A clock that can wind down and up. Its rate runs from 0 to 1 and changes at a
+ * steady pace, so its reading is a parabola during a change and a line after it.
+ */
 class Clock {
   private anchorWorld = 0;
   private anchorOwn = 0;
-  running = true;
+  private from = 1;
+  private to = 1;
+  /** World time the current change of rate takes. */
+  private change = 0;
+
+  private rate(world: number): number {
+    const t = world - this.anchorWorld;
+    return t >= this.change ? this.to : this.from + ((this.to - this.from) * t) / this.change;
+  }
   at(world: number): number {
-    return this.running ? this.anchorOwn + (world - this.anchorWorld) : this.anchorOwn;
+    const t = world - this.anchorWorld;
+    const changing = Math.min(t, this.change);
+    const mean = this.change > 0 ? (this.from + ((this.to - this.from) * changing) / (2 * this.change)) : 0;
+    return this.anchorOwn + Math.floor(mean * changing) + this.to * Math.max(0, t - this.change);
   }
-  /** World time when this clock will read `own`. */
+  /** First world microsecond at which this clock reads `own` or later. */
   toWorld(own: number): number {
-    return this.running ? this.anchorWorld + (own - this.anchorOwn) : Infinity;
+    if (this.change === 0) {
+      return this.to === 1 ? this.anchorWorld + (own - this.anchorOwn) : Infinity;
+    }
+    const settled = this.anchorWorld + this.change;
+    const reading = this.at(settled);
+    if (own > reading) return this.to === 1 ? settled + (own - reading) : Infinity;
+    // Inside the change: the reading only ever grows, so bisect it.
+    let low = this.anchorWorld;
+    let high = settled;
+    while (low < high) {
+      const middle = Math.floor((low + high) / 2);
+      if (this.at(middle) >= own) high = middle;
+      else low = middle + 1;
+    }
+    return low;
   }
-  set(world: number, running: boolean): void {
-    if (running === this.running) return;
-    this.anchorOwn = this.at(world);
+  /** Head for full speed or for a stop, taking `full` microseconds for the whole range. */
+  set(world: number, running: boolean, full: number): void {
+    const to = running ? 1 : 0;
+    if (to === this.to && !(full === 0 && this.rate(world) !== to)) return;
+    const own = this.at(world);
+    const from = this.rate(world);
+    this.anchorOwn = own;
     this.anchorWorld = world;
-    this.running = running;
+    this.from = from;
+    this.to = to;
+    this.change = Math.round(Math.abs(to - from) * full);
   }
+  /** Change the reading but not the speed. */
   jump(world: number, own: number): void {
+    const from = this.rate(world);
+    this.change = Math.max(0, this.anchorWorld + this.change - world);
+    this.from = from;
     this.anchorOwn = own;
     this.anchorWorld = world;
   }
@@ -237,10 +279,14 @@ export class Sim {
   }
 
   breakParts(broken: Breakage): void {
+    const { drive, lift } = this.broken;
     this.broken = broken;
-    this.drum.set(this.now, !broken.drive);
-    // The lift hangs off the end of the drum shaft, so it stops with the drum.
-    this.lift.set(this.now, !broken.drive && !broken.lift);
+    const pace = broken.drive ? COAST_US : SPIN_UP_US;
+    this.drum.set(this.now, !broken.drive, pace);
+    // The lift hangs off the end of the drum shaft, so it winds down with the
+    // drum. Pulled out by itself, it stops at once.
+    const alone = drive === broken.drive && lift !== broken.lift;
+    this.lift.set(this.now, !broken.drive && !broken.lift, alone ? 0 : pace);
   }
 
   private nextTurn(): void {
@@ -296,7 +342,7 @@ export class Sim {
 
   private pickTime(): number {
     const head = this.queue[0];
-    if (!head || !this.lift.running) return Infinity;
+    if (!head) return Infinity;
     const ready = Math.max(this.now, head.until);
     this.nextBucket = Math.max(this.nextBucket, this.bucketAfter(this.lift.at(ready)));
     return this.lift.toWorld(this.bucketTime(this.nextBucket));
